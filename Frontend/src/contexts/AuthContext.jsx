@@ -10,9 +10,10 @@ import {
 import { auth, db } from "../firebase/config";
 import { doc, setDoc, getDoc } from "firebase/firestore";
 
-// Create context outside of any component
+// Create the context first
 const AuthContext = createContext(null);
 
+// Create a custom hook for accessing the context
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {
@@ -21,6 +22,7 @@ export function useAuth() {
   return context;
 }
 
+// Create the provider component
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -89,9 +91,14 @@ export function AuthProvider({ children }) {
   // Get user profile
   async function getUserProfile() {
     if (!currentUser) return null;
-    const docRef = doc(db, "users", currentUser.uid);
-    const docSnap = await getDoc(docRef);
-    return docSnap.exists() ? docSnap.data() : null;
+    try {
+      const docRef = doc(db, "users", currentUser.uid);
+      const docSnap = await getDoc(docRef);
+      return docSnap.exists() ? docSnap.data() : null;
+    } catch (error) {
+      console.error("Error getting user profile:", error);
+      return null;
+    }
   }
 
   useEffect(() => {
@@ -100,6 +107,7 @@ export function AuthProvider({ children }) {
       setLoading(false);
     });
 
+    // Clean up the subscription
     return () => unsubscribe();
   }, []);
 
